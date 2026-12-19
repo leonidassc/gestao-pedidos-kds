@@ -3,288 +3,233 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Liga da Pizza — Cardápio, Pedidos e Fidelidade</title>
+  <title>Liga da Pizza — Painel Administrativo & KDS</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="theme-light">
   <div class="demo-note">
-    Demonstração em navegador (localStorage): pagamentos, códigos e saldos são simulados localmente sem processamento financeiro real.
+    Painel Administrativo demonstrativo (localStorage): alterações em pedidos, fidelidade, ofertas e horários sincronizam com o aplicativo do cliente.
   </div>
 
   <header class="topbar">
     <div class="brand">
       <img src="assets/logo.svg" alt="Emblema Liga da Pizza" class="brand-logo" onerror="this.style.display='none'">
       <div>
-        <h1>Liga da Pizza</h1>
+        <h1>Liga da Pizza • Administrador</h1>
         <div class="brand-meta">
-          <span id="storeStatusBadge" class="store-status open">Verificando horário...</span>
-          <span id="deliveryEtaBadge">• Entrega estimada: 35–50 min</span>
+          <span>Gestão de Pedidos, Cozinha/KDS, Fidelidade e Loja</span>
         </div>
       </div>
     </div>
 
     <div class="topbar-actions">
-      <button type="button" class="tab-btn active" data-view="cardapio">Cardápio</button>
-      <button type="button" class="tab-btn" data-view="pedidos">Meus Pedidos (<span id="myOrdersCount">0</span>)</button>
-      <button type="button" class="tab-btn" data-view="fidelidade">Fidelidade (<span id="headerPointsBadge">0 pts</span>)</button>
-      <button type="button" class="tab-btn" data-view="mais-info">Mais informações</button>
-      <button type="button" class="tab-btn" data-view="conta" id="navContaBtn">Entrar / Criar conta</button>
-      <button type="button" id="btnToggleTheme" class="btn icon-btn" aria-label="Alternar tema claro e escuro" title="Alternar tema">
-        <span id="themeIcon" aria-hidden="true">🌙</span>
-      </button>
-      <button type="button" id="btnOpenAdminOverlay" class="admin-discreet-link">Ir para o administrador</button>
+      <button type="button" class="tab-btn active" data-admin-tab="pedidos">Pedidos & KDS</button>
+      <button type="button" class="tab-btn" data-admin-tab="fidelidade">Fidelidade</button>
+      <button type="button" class="tab-btn" data-admin-tab="relatorios">Relatórios</button>
+      <button type="button" class="tab-btn" data-admin-tab="config">Loja & Promoções</button>
+      <button type="button" id="btnNewAdminOrder" class="btn btn-primary btn-sm">+ Novo pedido</button>
+      <a href="cliente.html" class="btn btn-sm">Ver app do cliente</a>
+      <button type="button" id="btnAdminTheme" class="btn icon-btn" aria-label="Alternar tema">🌙</button>
     </div>
   </header>
 
   <main class="client-container">
-    <div class="view-switcher">
-      <!-- ABA 1: CARDÁPIO -->
-      <div id="viewCardapio" class="view-panel active">
-        <div class="client-layout">
-          <div>
-            <!-- Ofertas, Destaques de Fim de Ano e Fidelidade -->
-            <section class="top-showcase" aria-label="Ofertas e programa de fidelidade">
-              <div class="surface-card">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
-                  <h2 style="font-size:1rem;font-weight:800;">Ofertas e Promoções</h2>
-                  <span class="badge-promo">Ofertas ativas</span>
-                </div>
-                <div id="promoBannerContent"></div>
-                <div id="seasonalHighlightBox" class="season-box"></div>
-              </div>
+    <!-- ABA 1: PEDIDOS & KDS -->
+    <div id="adminTabPedidos" class="view-panel active">
+      <div class="surface-card" style="margin-bottom:16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input type="search" id="adminSearchOrder" placeholder="Buscar por código, cliente, telefone ou mesa..." style="width:260px;">
+          <select id="adminFilterOrigin" style="width:auto;">
+            <option value="ALL">Todas as origens</option>
+            <option value="LINK_APP">LINK_APP</option>
+            <option value="WHATSAPP">WHATSAPP</option>
+            <option value="BIGOU">BIGOU</option>
+            <option value="PEDEBEM">PEDEBEM</option>
+            <option value="IFOOD">IFOOD</option>
+            <option value="MESA">MESA</option>
+          </select>
+        </div>
+        <div id="adminKpiSummary" class="category-desc"></div>
+      </div>
 
-              <div class="surface-card" id="loyaltyQuickCard"></div>
-            </section>
+      <div id="adminBoardColumns" class="store-info-card"></div>
+    </div>
 
-            <!-- Os Mais Pedidos -->
-            <section class="surface-card ranking-card" aria-label="Os mais pedidos">
-              <div class="ranking-header">
-                <div>
-                  <h2 style="font-size:1rem;font-weight:800;">Os mais pedidos</h2>
-                  <p class="category-desc">Calculado com base nos pedidos registrados localmente neste navegador.</p>
-                </div>
-                <div class="tabs" style="margin-bottom:0;" role="tablist" aria-label="Período do ranking">
-                  <button type="button" class="tab-btn active" data-rank-period="week">Semana</button>
-                  <button type="button" class="tab-btn" data-rank-period="month">Mês</button>
-                  <button type="button" class="tab-btn" data-rank-period="quarter">Últimos 3 meses</button>
-                </div>
-              </div>
-              <div id="rankingGrid" class="ranking-grid"></div>
-            </section>
-
-            <!-- Busca e Categorias (sem botão "Categorias" redundante) -->
-            <section class="catalog-nav" aria-label="Navegação do cardápio">
-              <div class="search-toolbar">
-                <input type="search" id="searchInput" placeholder="Buscar pizza, esfiha, calzone, doce ou bebida...">
-              </div>
-              <div id="categoryStrip" class="category-strip"></div>
-            </section>
-
-            <!-- Seções Recolhíveis do Cardápio -->
-            <div id="menuSectionsContainer"></div>
-          </div>
-
-          <!-- Carrinho Lateral -->
-          <aside class="cart-panel" id="cartPanel" aria-label="Carrinho de compras">
-            <div style="display:flex;align-items:center;justify-content:space-between;">
-              <h2 style="font-size:1rem;font-weight:800;">Seu Pedido</h2>
-              <span id="cartCountLabel" class="count-pill">0 itens</span>
-            </div>
-
-            <div id="cartItemsList"></div>
-
+    <!-- ABA 2: FIDELIDADE -->
+    <div id="adminTabFidelidade" class="view-panel">
+      <div class="top-showcase">
+        <div class="surface-card">
+          <h2 style="font-size:1rem;font-weight:800;margin-bottom:10px;">Lançar Pontos para Cliente</h2>
+          <form id="formAdminPoints" style="display:flex;flex-direction:column;gap:10px;">
             <div class="form-group">
-              <label for="cartObs">Observações do pedido</label>
-              <input type="text" id="cartObs" placeholder="Ex: sem cebola, entregar no portão">
+              <label for="admFidLookup">Código de fidelidade ou telefone</label>
+              <input type="text" id="admFidLookup" required placeholder="Ex: LP-8K3F-29Q ou (17) 99999-9999">
             </div>
-
-            <div style="border-top:1px dashed var(--border);padding-top:10px;display:flex;flex-direction:column;gap:5px;font-size:0.84rem;">
-              <div style="display:flex;justify-content:space-between;">
-                <span>Subtotal</span>
-                <strong id="cartSubtotal">R$ 0,00</strong>
-              </div>
-              <div style="display:flex;justify-content:space-between;">
-                <span>Taxa de entrega</span>
-                <strong id="cartDeliveryFee">R$ 0,00</strong>
-              </div>
-              <div style="display:flex;justify-content:space-between;font-size:0.98rem;margin-top:4px;">
-                <strong>Total</strong>
-                <strong id="cartTotal">R$ 0,00</strong>
-              </div>
+            <div class="form-group">
+              <label for="admFidPoints">Pontos a creditar (ou usar número negativo para ajuste)</label>
+              <input type="number" id="admFidPoints" required value="20">
             </div>
-
-            <p id="minOrderWarning" class="category-desc" style="color:var(--promo);"></p>
-            <button type="button" id="btnStartCheckout" class="btn btn-primary btn-block" disabled>Finalizar pedido</button>
-          </aside>
-        </div>
-      </div>
-
-      <!-- ABA 2: MEUS PEDIDOS (Em andamento + Finalizados) -->
-      <div id="viewPedidos" class="view-panel">
-        <div class="surface-card" style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-          <div>
-            <h2 style="font-size:1.05rem;font-weight:800;">Meus Pedidos</h2>
-            <p class="category-desc">Pedidos em andamento com estimativa de entrega e histórico de pedidos finalizados.</p>
-          </div>
-          <button type="button" id="btnAskClearHistory" class="btn btn-danger btn-sm">Limpar histórico</button>
+            <div class="form-group">
+              <label for="admFidReason">Motivo / Referência</label>
+              <input type="text" id="admFidReason" placeholder="Ex: Consumo no local / Mesa 04">
+            </div>
+            <button type="submit" class="btn btn-primary">Atualizar saldo</button>
+          </form>
         </div>
 
-        <section style="margin-bottom:20px;">
-          <h3 style="font-size:0.98rem;font-weight:800;margin-bottom:10px;">Em andamento / Aguardando</h3>
-          <div id="activeOrdersList"></div>
-        </section>
-
-        <section>
-          <h3 style="font-size:0.98rem;font-weight:800;margin-bottom:10px;">Pedidos finalizados</h3>
-          <div id="finishedOrdersList"></div>
-        </section>
-      </div>
-
-      <!-- ABA 3: FIDELIDADE -->
-      <div id="viewFidelidade" class="view-panel">
-        <div id="loyaltyFullArea"></div>
-      </div>
-
-      <!-- ABA 4: MAIS INFORMAÇÕES -->
-      <div id="viewMaisInfo" class="view-panel">
-        <section class="store-info-card" aria-label="Mais informações da pizzaria">
-          <div class="info-block">
-            <h3>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-              Horário de atendimento
-            </h3>
-            <p id="infoStatusNow" style="font-weight:700;font-size:0.86rem;margin-bottom:6px;"></p>
-            <ul id="storeHoursList" class="hours-list"></ul>
-            <p id="storeSpecialHoursNote" class="category-desc"></p>
-          </div>
-
-          <div class="info-block">
-            <h3>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-              Pedido mínimo e pagamento
-            </h3>
-            <p id="minOrderHighlight" style="font-weight:700;font-size:0.9rem;margin-bottom:8px;">Sem pedido mínimo</p>
-            <div id="paymentMethodsInfo" class="payment-groups"></div>
-          </div>
-
-          <div class="info-block">
-            <h3>
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-              Endereço
-            </h3>
-            <p id="storeAddressText" style="font-size:0.84rem;margin-bottom:10px;"></p>
-            <a id="storeMapsLink" href="#" target="_blank" rel="noopener noreferrer" class="maps-preview-card">
-              <div class="maps-preview-banner">
-                <span class="maps-pin-badge">Google Maps • Monte Azul Paulista</span>
-              </div>
-              <div class="maps-preview-footer">
-                <span style="font-size:0.8rem;font-weight:700;">Ver localização no Google Maps</span>
-                <span style="font-size:0.76rem;color:var(--accent);font-weight:700;">Abrir ↗</span>
-              </div>
-            </a>
-          </div>
-        </section>
-      </div>
-
-      <!-- ABA 5: ENTRAR / CRIAR CONTA -->
-      <div id="viewConta" class="view-panel">
-        <div id="accountTabArea"></div>
+        <div class="surface-card">
+          <h2 style="font-size:1rem;font-weight:800;margin-bottom:10px;">Clientes Cadastrados</h2>
+          <div id="adminCustomersList"></div>
+        </div>
       </div>
     </div>
 
-    <div class="back-to-top-wrap">
-      <button type="button" id="btnBackToTop" class="btn">↑ Voltar para o topo</button>
+    <!-- ABA 3: RELATÓRIOS -->
+    <div id="adminTabRelatorios" class="view-panel">
+      <div id="adminReportsArea" class="surface-card"></div>
+    </div>
+
+    <!-- ABA 4: LOJA & PROMOÇÕES -->
+    <div id="adminTabConfig" class="view-panel">
+      <form id="formStoreConfig" class="surface-card" style="display:flex;flex-direction:column;gap:14px;">
+        <h2 style="font-size:1.05rem;font-weight:800;">Configurações da Loja, Horários, Promoções e Fim de Ano</h2>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cfgDeliveryFee">Taxa de entrega padrão (R$)</label>
+            <input type="number" step="0.5" id="cfgDeliveryFee">
+          </div>
+          <div class="form-group">
+            <label for="cfgMinOrder">Pedido mínimo (R$)</label>
+            <input type="number" step="1" id="cfgMinOrder">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cfgEta">Estimativa de entrega</label>
+            <input type="text" id="cfgEta" placeholder="Ex: 35–50 min">
+          </div>
+          <div class="form-group">
+            <label for="cfgPointsPerReal">Pontos por R$ 1,00 gasto</label>
+            <input type="number" step="0.5" id="cfgPointsPerReal">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="cfgAddress">Endereço da pizzaria</label>
+          <input type="text" id="cfgAddress">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cfgPromoTitle">Título da oferta em destaque</label>
+            <input type="text" id="cfgPromoTitle">
+          </div>
+          <div class="form-group">
+            <label for="cfgPromoNewPrice">Preço promocional (R$)</label>
+            <input type="number" step="0.1" id="cfgPromoNewPrice">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="cfgSeasonTitle">Título da campanha sazonal</label>
+            <input type="text" id="cfgSeasonTitle">
+          </div>
+          <div class="form-group">
+            <label for="cfgSeasonActive">Status da campanha sazonal</label>
+            <select id="cfgSeasonActive">
+              <option value="true">Ativa (Destaques do fim de ano)</option>
+              <option value="false">Desativada</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Salvar configurações</button>
+      </form>
     </div>
   </main>
 
-  <button type="button" id="mobileCartBar" class="mobile-cart-bar">
-    <span>Ver carrinho (<span id="mobileCartQty">0</span>)</span>
-    <span id="mobileCartTotal">R$ 0,00</span>
-  </button>
-
-  <!-- Modal Montagem de Pizza -->
-  <div class="modal-backdrop" id="modalPizzaBuilder" aria-hidden="true">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pizzaBuilderTitle">
+  <!-- Modal Novo Pedido Admin -->
+  <div class="modal-backdrop" id="modalAdminNewOrder" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="adminNewOrderTitle">
       <div class="modal-header">
-        <div>
-          <h3 id="pizzaBuilderTitle">Montar Pizza</h3>
-          <div class="stepper" id="pizzaStepper"></div>
-        </div>
-        <button type="button" class="btn btn-sm" data-close-modal="modalPizzaBuilder">✕</button>
+        <h3 id="adminNewOrderTitle">Novo Pedido (Painel Admin)</h3>
+        <button type="button" class="btn btn-sm" id="btnCloseAdminOrderModal">✕</button>
       </div>
-      <div class="modal-body" id="pizzaBuilderBody"></div>
-      <div class="modal-footer" style="justify-content:space-between;">
-        <div>
-          <span class="category-desc">Preço calculado:</span>
-          <strong id="pizzaBuilderPrice" style="font-size:1.02rem;margin-left:4px;">R$ 0,00</strong>
-        </div>
-        <div style="display:flex;gap:8px;">
-          <button type="button" id="btnPizzaPrev" class="btn btn-sm">Voltar</button>
-          <button type="button" id="btnPizzaNext" class="btn btn-primary btn-sm">Continuar</button>
-        </div>
-      </div>
-    </div>
-  </div>
+      <form id="formAdminNewOrder">
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="admOrdCliente">Cliente / Mesa *</label>
+              <input type="text" id="admOrdCliente" required placeholder="Ex: Mesa 03 ou João">
+            </div>
+            <div class="form-group">
+              <label for="admOrdOrigem">Origem do pedido</label>
+              <select id="admOrdOrigem">
+                <option value="LINK_APP">LINK_APP</option>
+                <option value="WHATSAPP">WHATSAPP</option>
+                <option value="BIGOU">BIGOU</option>
+                <option value="PEDEBEM">PEDEBEM</option>
+                <option value="IFOOD">IFOOD</option>
+                <option value="MESA">MESA</option>
+              </select>
+            </div>
+          </div>
 
-  <!-- Modal Checkout -->
-  <div class="modal-backdrop" id="modalCheckout" aria-hidden="true">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
-      <div class="modal-header">
-        <h3 id="checkoutTitle">Finalizar Pedido</h3>
-        <button type="button" class="btn btn-sm" data-close-modal="modalCheckout">✕</button>
-      </div>
-      <form id="formCheckout">
-        <div class="modal-body" id="checkoutBody"></div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="admOrdItem">Item principal</label>
+              <select id="admOrdItem">
+                <option value="Calabresa Artesanal|48">Calabresa Artesanal — R$ 48,00</option>
+                <option value="Margherita Clássica|46">Margherita Clássica — R$ 46,00</option>
+                <option value="Frango com Catupiry|50">Frango com Catupiry — R$ 50,00</option>
+                <option value="Pizza Especial de Fim de Ano|59.9">Pizza Especial de Fim de Ano — R$ 59,90</option>
+                <option value="Calzone Quatro Queijos|34">Calzone Quatro Queijos — R$ 34,00</option>
+                <option value="Refrigerante Cola 2L|14">Refrigerante Cola 2L — R$ 14,00</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="admOrdQtd">Quantidade</label>
+              <input type="number" id="admOrdQtd" min="1" value="1">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="admOrdPagamento">Pagamento</label>
+              <input type="text" id="admOrdPagamento" value="Pix">
+            </div>
+            <div class="form-group">
+              <label for="admOrdFidCode">Código fidelidade (opcional)</label>
+              <input type="text" id="admOrdFidCode" placeholder="LP-XXXX-XXX">
+            </div>
+          </div>
+        </div>
         <div class="modal-footer">
-          <button type="button" class="btn" data-close-modal="modalCheckout">Voltar</button>
-          <button type="submit" class="btn btn-primary">Confirmar pedido</button>
+          <button type="button" class="btn" id="btnCancelAdminOrder">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Criar pedido</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal Confirmação de Pedido -->
-  <div class="modal-backdrop" id="modalOrderSuccess" aria-hidden="true">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="orderSuccessTitle">
+  <!-- Modal Comanda 80mm -->
+  <div class="modal-backdrop" id="modalComanda" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" style="max-width:380px;">
       <div class="modal-header">
-        <h3 id="orderSuccessTitle" style="color:var(--success-text);">Pedido Confirmado</h3>
-        <button type="button" class="btn btn-sm" data-close-modal="modalOrderSuccess">✕</button>
+        <h3>Comanda 80mm</h3>
+        <button type="button" class="btn btn-sm" id="btnCloseComanda">✕</button>
       </div>
-      <div class="modal-body" id="orderSuccessBody"></div>
+      <div class="modal-body" id="comandaBody" style="font-family:monospace;font-size:0.82rem;"></div>
       <div class="modal-footer">
-        <button type="button" id="btnGoToMyOrders" class="btn btn-primary">Acompanhar em Meus Pedidos</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">Imprimir</button>
       </div>
     </div>
-  </div>
-
-  <!-- Modal Confirmação Genérica -->
-  <div class="modal-backdrop" id="modalConfirmAction" aria-hidden="true">
-    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmActionTitle" style="max-width:420px;">
-      <div class="modal-header">
-        <h3 id="confirmActionTitle">Confirmar ação</h3>
-        <button type="button" class="btn btn-sm" data-close-modal="modalConfirmAction">✕</button>
-      </div>
-      <div class="modal-body">
-        <p id="confirmActionMessage" style="font-size:0.9rem;"></p>
-      </div>
-      <div class="modal-footer">
-        <button type="button" id="btnConfirmCancel" class="btn">Cancelar</button>
-        <button type="button" id="btnConfirmProceed" class="btn btn-danger">Confirmar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Sobreposição Administrador na Mesma Origem -->
-  <div class="fullscreen-overlay" id="adminOverlay" aria-hidden="true">
-    <div class="overlay-bar">
-      <strong style="font-size:0.88rem;">Liga da Pizza • Painel Administrativo</strong>
-      <button type="button" id="btnCloseAdminOverlay" class="btn btn-sm">Fechar e voltar ao app</button>
-    </div>
-    <iframe id="adminOverlayFrame" class="overlay-frame" title="Painel Administrativo Liga da Pizza"></iframe>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-
-  <script src="js/cliente.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>

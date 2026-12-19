@@ -1487,72 +1487,80 @@
     openModal('modalConfirmAction');
   }
 
+  function formatOrderItemsLine(order) {
+    if (Array.isArray(order.items) && order.items.length) {
+      return order.items.map((i) => `${i.qty || 1}x ${escapeHtml(i.name)}`).join(' + ');
+    }
+    return 'Itens registrados no pedido';
+  }
+
+  function formatStatusLabel(status) {
+    if (status === 'ENTREGUE') return 'Entregue';
+    if (status === 'SAIU_ENTREGA') return 'Saiu para entrega';
+    if (status === 'PREPARO') return 'Em preparo';
+    return 'Em andamento';
+  }
+
   function renderMyOrders() {
     const cfg = getStoreConfig();
     const activeWrap = $('#activeOrdersList');
     const finishedWrap = $('#finishedOrdersList');
     const hidden = new Set(getHiddenOrderIds());
-    const visibleOrders = getOrders().filter((o) => !hidden.has(o.id));
+    const visibleOrders = getOrders().filter((o) => o && o.status !== 'CANCELADO' && !hidden.has(o.id));
+
+    const activeOrders = visibleOrders.filter((o) => o.status !== 'ENTREGUE');
+    const finishedOrders = visibleOrders.filter((o) => o.status === 'ENTREGUE');
 
     if ($('#myOrdersCount')) $('#myOrdersCount').textContent = String(visibleOrders.length);
-
-    const activeOrders = visibleOrders.filter((o) => o.status !== 'ENTREGUE' && o.status !== 'CANCELADO');
-    const finishedOrders = visibleOrders.filter((o) => o.status === 'ENTREGUE');
 
     if (activeWrap) {
       if (!activeOrders.length) {
         activeWrap.innerHTML = `<div class="surface-card"><p class="category-desc">Nenhum pedido em andamento no momento.</p></div>`;
       } else {
-        activeWrap.innerHTML = activeOrders.map((o) => {
-          const itemsSummary = (o.items || []).map((i) => `${i.qty || 1}x ${escapeHtml(i.name)}`).join(' + ');
-          return `
-            <article class="order-history-card">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-                <div>
-                  <strong>Pedido • ${new Date(o.createdAt || Date.now()).toLocaleString('pt-BR')}</strong>
-                  <span class="category-desc"> • Estimativa de entrega: ${escapeHtml(cfg.eta || '35–50 min')}</span>
-                </div>
-                <div style="display:flex;align-items:center;gap:6px;">
-                  <span class="count-pill">${escapeHtml(o.status)}</span>
-                  <button type="button" class="btn btn-primary btn-sm" data-reorder="${escapeHtml(o.id)}">Pedir novamente</button>
-                  <button type="button" class="btn btn-danger btn-sm icon-btn" data-hide-order="${escapeHtml(o.id)}" aria-label="Remover pedido do histórico" title="Remover pedido">🗑</button>
-                </div>
+        activeWrap.innerHTML = activeOrders.map((o) => `
+          <article class="order-history-card">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <div>
+                <strong>Pedido • ${new Date(o.createdAt || Date.now()).toLocaleString('pt-BR')}</strong>
+                <span class="category-desc"> • Estimativa de entrega: ${escapeHtml(cfg.eta || '35–50 min')}</span>
               </div>
-              <div style="font-size:0.86rem;"><strong>Itens:</strong> ${itemsSummary || '—'}</div>
-              <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:0.83rem;">
-                <span>Pagamento: <strong>${escapeHtml(o.pagamento || '-')}</strong></span>
-                <span><strong>Valor:</strong> ${formatBRL(o.total)} • <strong>Entrega:</strong> ${formatBRL(o.taxaEntrega || 0)}</span>
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span class="count-pill">${escapeHtml(formatStatusLabel(o.status))}</span>
+                <button type="button" class="btn btn-primary btn-sm" data-reorder="${escapeHtml(o.id)}">Pedir novamente</button>
+                <button type="button" class="btn btn-danger btn-sm icon-btn" data-hide-order="${escapeHtml(o.id)}" aria-label="Remover pedido" title="Remover pedido">🗑</button>
               </div>
-            </article>
-          `;
-        }).join('');
+            </div>
+            <div style="font-size:0.86rem;"><strong>Itens:</strong> ${formatOrderItemsLine(o)}</div>
+            <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:0.83rem;">
+              <span>Pagamento: <strong>${escapeHtml(o.pagamento || '-')}</strong></span>
+              <span><strong>Valor:</strong> ${formatBRL(o.total)} • <strong>Entrega:</strong> ${formatBRL(o.taxaEntrega || 0)}</span>
+            </div>
+          </article>
+        `).join('');
       }
     }
 
     if (finishedWrap) {
       if (!finishedOrders.length) {
-        finishedWrap.innerHTML = `<div class="surface-card"><p class="category-desc">Nenhum pedido entregue no seu histórico pessoal.</p></div>`;
+        finishedWrap.innerHTML = `<div class="surface-card"><p class="category-desc">Nenhum pedido finalizado no seu histórico pessoal.</p></div>`;
       } else {
-        finishedWrap.innerHTML = finishedOrders.map((o) => {
-          const itemsSummary = (o.items || []).map((i) => `${i.qty || 1}x ${escapeHtml(i.name)}`).join(' + ');
-          return `
-            <article class="order-history-card entregue">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <strong>Pedido • ${new Date(o.createdAt || Date.now()).toLocaleString('pt-BR')}</strong>
-                  <span class="badge-discount">Entregue</span>
-                </div>
-                <div style="display:flex;align-items:center;gap:6px;">
-                  <button type="button" class="btn btn-primary btn-sm" data-reorder="${escapeHtml(o.id)}">Pedir novamente</button>
-                  <button type="button" class="btn btn-danger btn-sm icon-btn" data-hide-order="${escapeHtml(o.id)}" aria-label="Remover pedido do histórico" title="Remover pedido">🗑</button>
-                </div>
+        finishedWrap.innerHTML = finishedOrders.map((o) => `
+          <article class="order-history-card entregue">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong>Pedido • ${new Date(o.createdAt || Date.now()).toLocaleString('pt-BR')}</strong>
+                <span class="badge-discount">Entregue</span>
               </div>
-              <div style="font-size:0.84rem;color:var(--text-muted);">Pagamento: <strong style="color:var(--text-main);">${escapeHtml(o.pagamento || '-')}</strong></div>
-              <div style="font-size:0.86rem;">${itemsSummary || '—'}</div>
-              <div style="font-size:0.85rem;"><strong>Valor:</strong> ${formatBRL(o.total)} • <strong>Entrega:</strong> ${formatBRL(o.taxaEntrega || 0)}</div>
-            </article>
-          `;
-        }).join('');
+              <div style="display:flex;align-items:center;gap:6px;">
+                <button type="button" class="btn btn-primary btn-sm" data-reorder="${escapeHtml(o.id)}">Pedir novamente</button>
+                <button type="button" class="btn btn-danger btn-sm icon-btn" data-hide-order="${escapeHtml(o.id)}" aria-label="Remover pedido" title="Remover pedido">🗑</button>
+              </div>
+            </div>
+            <div style="font-size:0.84rem;color:var(--text-muted);">Pagamento: <strong style="color:var(--text-main);">${escapeHtml(o.pagamento || '-')}</strong></div>
+            <div style="font-size:0.86rem;">${formatOrderItemsLine(o)}</div>
+            <div style="font-size:0.85rem;"><strong>Valor:</strong> ${formatBRL(o.total)} • <strong>Entrega:</strong> ${formatBRL(o.taxaEntrega || 0)}</div>
+          </article>
+        `).join('');
       }
     }
 
@@ -1583,39 +1591,6 @@
         );
       });
     });
-  }
-
-  // Renderiza o resumo do painel administrativo dentro da sobreposição (sem recarregar o app do cliente)
-  function renderAdminOverlaySummary() {
-    const box = $('#adminOverlayContent');
-    if (!box) return;
-    const orders = getOrders();
-    const customers = getCustomers();
-
-    box.innerHTML = `
-      <div class="admin-embed-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
-          <div>
-            <h2 style="font-size:1.1rem;font-weight:800;">Resumo Rápido do Administrador (localStorage)</h2>
-            <p class="category-desc">Para o painel administrativo completo com Kanban, comandas 80mm e relatórios, abra <code>index.html</code>.</p>
-          </div>
-          <a href="index.html" class="btn btn-primary btn-sm">Abrir index.html</a>
-        </div>
-
-        <div class="top-showcase">
-          <div class="surface-card">
-            <strong>Pedidos no localStorage</strong>
-            <div style="font-size:1.5rem;font-weight:800;margin:6px 0;">${orders.length}</div>
-            <p class="category-desc">Aguardando: ${orders.filter((o) => o.status === 'AGUARDANDO').length} • Entregues: ${orders.filter((o) => o.status === 'ENTREGUE').length}</p>
-          </div>
-          <div class="surface-card">
-            <strong>Clientes cadastrados</strong>
-            <div style="font-size:1.5rem;font-weight:800;margin:6px 0;">${customers.length}</div>
-            <p class="category-desc">Total de pontos acumulados: ${customers.reduce((acc, c) => acc + (c.points || 0), 0)} pts</p>
-          </div>
-        </div>
-      </div>
-    `;
   }
 
   function updateHeaderBadges() {
@@ -1732,19 +1707,6 @@
       switchClientView('pedidos');
     });
 
-    $('#btnAskClearHistory')?.addEventListener('click', () => {
-      openConfirmModal(
-        'Limpar histórico pessoal',
-        'Tem certeza de que deseja limpar todo o seu histórico de pedidos? Isso ocultará apenas na visualização pessoal.',
-        () => {
-          const allIds = getOrders().map((o) => o.id);
-          setHiddenOrderIds(allIds);
-          renderMyOrders();
-          showToast('Histórico pessoal limpo.');
-        }
-      );
-    });
-
     $('#btnConfirmCancel')?.addEventListener('click', () => {
       confirmCallback = null;
       closeModal('modalConfirmAction');
@@ -1765,28 +1727,6 @@
       bd.addEventListener('click', (e) => {
         if (e.target === bd) closeModal(bd.id);
       });
-    });
-
-    $('#btnOpenAdminOverlay')?.addEventListener('click', () => {
-      renderAdminOverlaySummary();
-      const ov = $('#adminOverlay');
-      if (ov) {
-        ov.classList.add('open');
-        ov.setAttribute('aria-hidden', 'false');
-      }
-    });
-
-    $('#btnCloseAdminOverlay')?.addEventListener('click', () => {
-      const ov = $('#adminOverlay');
-      if (ov) {
-        ov.classList.remove('open');
-        ov.setAttribute('aria-hidden', 'true');
-      }
-      renderMoreInfoTab();
-      renderOffersAndSeason();
-      renderRanking();
-      renderMyOrders();
-      renderLoyaltyAndAccountAreas();
     });
 
     document.addEventListener('keydown', (e) => {

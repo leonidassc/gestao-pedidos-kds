@@ -8,7 +8,7 @@
 </head>
 <body class="theme-light">
   <div class="demo-note">
-    Protótipo demonstrativo em navegador (localStorage): sem backend, banco de dados ou integrações reais com Pix, cartão, WhatsApp ou iFood.
+    Demonstração em navegador (localStorage): pagamentos, códigos e saldos são simulados localmente.
   </div>
 
   <header class="topbar">
@@ -32,7 +32,7 @@
       <button type="button" id="btnToggleTheme" class="btn icon-btn" aria-label="Alternar tema claro e escuro" title="Alternar tema">
         <span id="themeIcon" aria-hidden="true">🌙</span>
       </button>
-      <button type="button" id="btnOpenAdminOverlay" class="admin-discreet-link">Ir para o administrador</button>
+      <a href="index.html" class="admin-discreet-link">Ir para o administrador</a>
     </div>
   </header>
 
@@ -116,21 +116,13 @@
 
       <!-- MEUS PEDIDOS -->
       <div id="viewPedidos" class="view-panel">
-        <div class="surface-card" style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-          <div>
-            <h2 style="font-size:1.05rem;font-weight:800;">Meus Pedidos</h2>
-            <p class="category-desc">Pedidos em andamento com estimativa de entrega e histórico de pedidos finalizados.</p>
-          </div>
-          <button type="button" id="btnAskClearHistory" class="btn btn-danger btn-sm">Limpar histórico</button>
-        </div>
-
-        <section style="margin-bottom:20px;">
-          <h3 style="font-size:0.98rem;font-weight:800;margin-bottom:10px;">Em andamento / Aguardando</h3>
+        <section style="margin-bottom:22px;">
+          <h2 style="font-size:1.05rem;font-weight:800;margin-bottom:10px;">Pedidos em andamento</h2>
           <div id="activeOrdersList"></div>
         </section>
 
         <section>
-          <h3 style="font-size:0.98rem;font-weight:800;margin-bottom:10px;">Pedidos finalizados</h3>
+          <h2 style="font-size:1.05rem;font-weight:800;margin-bottom:10px;">Pedidos finalizados</h2>
           <div id="finishedOrdersList"></div>
         </section>
       </div>
@@ -258,15 +250,6 @@
         <button type="button" id="btnConfirmProceed" class="btn btn-danger">Confirmar</button>
       </div>
     </div>
-  </div>
-
-  <!-- Sobreposição Administrador sem redirecionar o cliente -->
-  <div class="fullscreen-overlay" id="adminOverlay" aria-hidden="true">
-    <div class="overlay-bar">
-      <strong style="font-size:0.88rem;">Liga da Pizza • Painel Administrativo</strong>
-      <button type="button" id="btnCloseAdminOverlay" class="btn btn-sm">Fechar e voltar ao app</button>
-    </div>
-    <div id="adminOverlayContent" class="overlay-admin-body"></div>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
