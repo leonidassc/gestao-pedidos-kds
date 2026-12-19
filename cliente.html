@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Liga da Pizza — Cardápio, Pedidos e Fidelidade</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="theme-light">
+  <div class="demo-note">
+    Protótipo demonstrativo em navegador (localStorage): sem backend, banco de dados ou integrações reais com Pix, cartão, WhatsApp ou iFood.
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <img src="assets/logo.svg" alt="Emblema Liga da Pizza" class="brand-logo" onerror="this.style.display='none'">
+      <div>
+        <h1>Liga da Pizza</h1>
+        <div class="brand-meta">
+          <span id="storeStatusBadge" class="store-status open">Verificando horário...</span>
+          <span id="deliveryEtaBadge">• Entrega estimada: 35–50 min</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <button type="button" class="tab-btn active" data-view="cardapio">Cardápio</button>
+      <button type="button" class="tab-btn" data-view="pedidos">Meus Pedidos (<span id="myOrdersCount">0</span>)</button>
+      <button type="button" class="tab-btn" data-view="fidelidade">Fidelidade (<span id="headerPointsBadge">0 pts</span>)</button>
+      <button type="button" class="tab-btn" data-view="mais-info">Mais informações</button>
+      <button type="button" class="tab-btn" data-view="conta" id="navContaBtn">Entrar / Criar conta</button>
+      <button type="button" id="btnToggleTheme" class="btn icon-btn" aria-label="Alternar tema claro e escuro" title="Alternar tema">
+        <span id="themeIcon" aria-hidden="true">🌙</span>
+      </button>
+      <button type="button" id="btnOpenAdminOverlay" class="admin-discreet-link">Ir para o administrador</button>
+    </div>
+  </header>
+
+  <main class="client-container">
+    <div class="view-switcher">
+      <!-- CARDÁPIO -->
+      <div id="viewCardapio" class="view-panel active">
+        <div class="client-layout">
+          <div>
+            <section class="top-showcase" aria-label="Ofertas e programa de fidelidade">
+              <div class="surface-card">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+                  <h2 style="font-size:1rem;font-weight:800;">Ofertas e Promoções</h2>
+                  <span class="badge-promo">Ofertas ativas</span>
+                </div>
+                <div id="promoBannerContent"></div>
+                <div id="seasonalHighlightBox" class="season-box"></div>
+              </div>
+
+              <div class="surface-card" id="loyaltyQuickCard"></div>
+            </section>
+
+            <section class="surface-card ranking-card" aria-label="Os mais pedidos">
+              <div class="ranking-header">
+                <div>
+                  <h2 style="font-size:1rem;font-weight:800;">Os mais pedidos</h2>
+                  <p class="category-desc">Calculado com base nos pedidos registrados localmente neste navegador.</p>
+                </div>
+                <div class="tabs" style="margin-bottom:0;" role="tablist" aria-label="Período do ranking">
+                  <button type="button" class="tab-btn active" data-rank-period="week">Semana</button>
+                  <button type="button" class="tab-btn" data-rank-period="month">Mês</button>
+                  <button type="button" class="tab-btn" data-rank-period="quarter">Últimos 3 meses</button>
+                </div>
+              </div>
+              <div id="rankingGrid" class="ranking-grid"></div>
+            </section>
+
+            <section class="catalog-nav" aria-label="Navegação do cardápio">
+              <div class="search-toolbar">
+                <input type="search" id="searchInput" placeholder="Buscar pizza, esfiha, calzone, doce ou bebida...">
+              </div>
+              <div id="categoryStrip" class="category-strip"></div>
+            </section>
+
+            <div id="menuSectionsContainer"></div>
+          </div>
+
+          <aside class="cart-panel" id="cartPanel" aria-label="Carrinho de compras">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <h2 style="font-size:1rem;font-weight:800;">Seu Pedido</h2>
+              <span id="cartCountLabel" class="count-pill">0 itens</span>
+            </div>
+
+            <div id="cartItemsList"></div>
+
+            <div class="form-group">
+              <label for="cartObs">Observações do pedido</label>
+              <input type="text" id="cartObs" placeholder="Ex: sem cebola, entregar no portão">
+            </div>
+
+            <div style="border-top:1px dashed var(--border);padding-top:10px;display:flex;flex-direction:column;gap:5px;font-size:0.84rem;">
+              <div style="display:flex;justify-content:space-between;">
+                <span>Subtotal</span>
+                <strong id="cartSubtotal">R$ 0,00</strong>
+              </div>
+              <div style="display:flex;justify-content:space-between;">
+                <span>Taxa de entrega</span>
+                <strong id="cartDeliveryFee">R$ 0,00</strong>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:0.98rem;margin-top:4px;">
+                <strong>Total</strong>
+                <strong id="cartTotal">R$ 0,00</strong>
+              </div>
+            </div>
+
+            <p id="minOrderWarning" class="category-desc" style="color:var(--promo);"></p>
+            <button type="button" id="btnStartCheckout" class="btn btn-primary btn-block" disabled>Finalizar pedido</button>
+          </aside>
+        </div>
+      </div>
+
+      <!-- MEUS PEDIDOS -->
+      <div id="viewPedidos" class="view-panel">
+        <div class="surface-card" style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <div>
+            <h2 style="font-size:1.05rem;font-weight:800;">Meus Pedidos</h2>
+            <p class="category-desc">Pedidos em andamento com estimativa de entrega e histórico de pedidos finalizados.</p>
+          </div>
+          <button type="button" id="btnAskClearHistory" class="btn btn-danger btn-sm">Limpar histórico</button>
+        </div>
+
+        <section style="margin-bottom:20px;">
+          <h3 style="font-size:0.98rem;font-weight:800;margin-bottom:10px;">Em andamento / Aguardando</h3>
+          <div id="activeOrdersList"></div>
+        </section>
+
+        <section>
+          <h3 style="font-size:0.98rem;font-weight:800;margin-bottom:10px;">Pedidos finalizados</h3>
+          <div id="finishedOrdersList"></div>
+        </section>
+      </div>
+
+      <!-- FIDELIDADE -->
+      <div id="viewFidelidade" class="view-panel">
+        <div id="loyaltyFullArea"></div>
+      </div>
+
+      <!-- MAIS INFORMAÇÕES -->
+      <div id="viewMaisInfo" class="view-panel">
+        <section class="store-info-card" aria-label="Mais informações da pizzaria">
+          <div class="info-block">
+            <h3>Horário de atendimento</h3>
+            <p id="infoStatusNow" style="font-weight:700;font-size:0.86rem;margin-bottom:6px;"></p>
+            <ul id="storeHoursList" class="hours-list"></ul>
+            <p id="storeSpecialHoursNote" class="category-desc"></p>
+          </div>
+
+          <div class="info-block">
+            <h3>Pedido mínimo e pagamento</h3>
+            <p id="minOrderHighlight" style="font-weight:700;font-size:0.9rem;margin-bottom:8px;">Sem pedido mínimo</p>
+            <div id="paymentMethodsInfo" class="payment-groups"></div>
+          </div>
+
+          <div class="info-block">
+            <h3>Endereço</h3>
+            <p id="storeAddressText" style="font-size:0.84rem;margin-bottom:10px;"></p>
+            <a id="storeMapsLink" href="#" target="_blank" rel="noopener noreferrer" class="maps-preview-card">
+              <div class="maps-preview-banner">
+                <span class="maps-pin-badge">Google Maps • Monte Azul Paulista</span>
+              </div>
+              <div class="maps-preview-footer">
+                <span style="font-size:0.8rem;font-weight:700;">Ver localização no Google Maps</span>
+                <span style="font-size:0.76rem;color:var(--accent);font-weight:700;">Abrir ↗</span>
+              </div>
+            </a>
+          </div>
+        </section>
+      </div>
+
+      <!-- ENTRAR / CRIAR CONTA -->
+      <div id="viewConta" class="view-panel">
+        <div id="accountTabArea"></div>
+      </div>
+    </div>
+
+    <div class="back-to-top-wrap">
+      <button type="button" id="btnBackToTop" class="btn">↑ Voltar para o topo</button>
+    </div>
+  </main>
+
+  <button type="button" id="mobileCartBar" class="mobile-cart-bar">
+    <span>Ver carrinho (<span id="mobileCartQty">0</span>)</span>
+    <span id="mobileCartTotal">R$ 0,00</span>
+  </button>
+
+  <!-- Modal Montagem de Pizza -->
+  <div class="modal-backdrop" id="modalPizzaBuilder" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pizzaBuilderTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="pizzaBuilderTitle">Montar Pizza</h3>
+          <div class="stepper" id="pizzaStepper"></div>
+        </div>
+        <button type="button" class="btn btn-sm" data-close-modal="modalPizzaBuilder">✕</button>
+      </div>
+      <div class="modal-body" id="pizzaBuilderBody"></div>
+      <div class="modal-footer" style="justify-content:space-between;">
+        <div>
+          <span class="category-desc">Preço calculado:</span>
+          <strong id="pizzaBuilderPrice" style="font-size:1.02rem;margin-left:4px;">R$ 0,00</strong>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="btnPizzaPrev" class="btn btn-sm">Voltar</button>
+          <button type="button" id="btnPizzaNext" class="btn btn-primary btn-sm">Continuar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Checkout -->
+  <div class="modal-backdrop" id="modalCheckout" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
+      <div class="modal-header">
+        <h3 id="checkoutTitle">Finalizar Pedido</h3>
+        <button type="button" class="btn btn-sm" data-close-modal="modalCheckout">✕</button>
+      </div>
+      <form id="formCheckout">
+        <div class="modal-body" id="checkoutBody"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn" data-close-modal="modalCheckout">Voltar</button>
+          <button type="submit" class="btn btn-primary">Confirmar pedido</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Confirmação de Pedido -->
+  <div class="modal-backdrop" id="modalOrderSuccess" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="orderSuccessTitle">
+      <div class="modal-header">
+        <h3 id="orderSuccessTitle" style="color:var(--success);">Pedido Confirmado</h3>
+        <button type="button" class="btn btn-sm" data-close-modal="modalOrderSuccess">✕</button>
+      </div>
+      <div class="modal-body" id="orderSuccessBody"></div>
+      <div class="modal-footer">
+        <button type="button" id="btnGoToMyOrders" class="btn btn-primary">Acompanhar em Meus Pedidos</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Confirmação -->
+  <div class="modal-backdrop" id="modalConfirmAction" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmActionTitle" style="max-width:420px;">
+      <div class="modal-header">
+        <h3 id="confirmActionTitle">Confirmar ação</h3>
+        <button type="button" class="btn btn-sm" data-close-modal="modalConfirmAction">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmActionMessage" style="font-size:0.9rem;"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btnConfirmCancel" class="btn">Cancelar</button>
+        <button type="button" id="btnConfirmProceed" class="btn btn-danger">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sobreposição Administrador sem redirecionar o cliente -->
+  <div class="fullscreen-overlay" id="adminOverlay" aria-hidden="true">
+    <div class="overlay-bar">
+      <strong style="font-size:0.88rem;">Liga da Pizza • Painel Administrativo</strong>
+      <button type="button" id="btnCloseAdminOverlay" class="btn btn-sm">Fechar e voltar ao app</button>
+    </div>
+    <div id="adminOverlayContent" class="overlay-admin-body"></div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/cliente.js"></script>
+</body>
+</html>
